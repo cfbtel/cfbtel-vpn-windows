@@ -152,6 +152,21 @@ jobs:
             Write-Host "OK $f ($((Get-Item $f).Length) bytes)"
           }
 
+      - name: Install, update and start a tunnel before publishing
+        if: steps.v.outputs.exists == 'false'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Installs the previous release, starts a test tunnel, updates to this build and checks the tunnel comes
+          # back with wireguard.dll loaded from its file next to cfbtelvpn.exe. Nothing is published if this fails.
+          $n = "${{ steps.v.outputs.number }}"
+          $msi = (Resolve-Path "installer/dist/cfbtelvpn-amd64-$n.msi").Path
+          $latest = (gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" --jq .tag_name).TrimStart('v')
+          $old = Join-Path $env:RUNNER_TEMP "old-$latest.msi"
+          Invoke-WebRequest "https://github.com/$env:GITHUB_REPOSITORY/releases/download/v$latest/cfbtelvpn-amd64-$latest.msi" -OutFile $old
+          & installer\test-install.ps1 -Msi $msi -OldMsi $old
+
       - name: Sign the update list
         if: steps.v.outputs.exists == 'false'
         shell: pwsh

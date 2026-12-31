@@ -7,6 +7,10 @@ on:
     branches: [main]
     paths:
       - installer/**
+      - build.bat
+      - resources.rc
+      - driver/**
+      - tunnel/**
       - ui/**
       - diag/**
       - speedtest/**
@@ -45,3 +49,19 @@ jobs:
             if (-not (Test-Path $f)) { throw "Missing ${f} - the installer build failed (see the step above)." }
             Write-Host "OK $f ($((Get-Item $f).Length) bytes)"
           }
+
+      - name: Install and start a tunnel
+        shell: pwsh
+        run: |
+          # New install: wireguard.dll next to cfbtelvpn.exe, signed, loaded from that file by the tunnel service.
+          $n = (Select-String -Path version/version.go -Pattern 'Number\s*=\s*"([0-9.]+)"').Matches[0].Groups[1].Value
+          $msi = (Resolve-Path "installer/dist/cfbtelvpn-amd64-$n.msi").Path
+          & installer\test-install.ps1 -Msi $msi
+          # Update over a connected PC, from the latest release (only when this is a newer version).
+          $latest = (Invoke-RestMethod "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/latest").tag_name.TrimStart('v')
+          if ([version]$n -le [version]$latest) { Write-Host "Version $n isn't newer than release $latest: no update test."; exit 0 }
+          $p = Start-Process msiexec.exe -ArgumentList "/x `"$msi`" /qn /norestart" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Uninstall failed: $($p.ExitCode)" }
+          $old = Join-Path $env:RUNNER_TEMP "old-$latest.msi"
+          Invoke-WebRequest "https://github.com/$env:GITHUB_REPOSITORY/releases/download/v$latest/cfbtelvpn-amd64-$latest.msi" -OutFile $old
+          & installer\test-install.ps1 -Msi $msi -OldMsi $old

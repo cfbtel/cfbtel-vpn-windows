@@ -6,5 +6,5 @@
 package version
 
 const (
-	Number = "1.0.10"
+	Number = "1.0.11"
 )

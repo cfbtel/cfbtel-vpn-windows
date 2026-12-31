@@ -161,6 +161,10 @@
 			<Component Directory="WireGuardFolder" Id="DesktopIconChoice" Guid="9c4d7e21-6b8a-4f30-8e15-2d9a6c7b8f42">
 				<RegistryValue Root="HKLM" Key="Software\CFBTEL\VPN" Name="DesktopIcon" Type="string" Value="[DESKTOP_ICON_CHOICE]" KeyPath="yes" />
 			</Component>
+			<!-- WireGuardNT library, signed by WireGuard LLC; cfbtelvpn.exe loads it from this folder. -->
+			<Component Directory="WireGuardFolder" Id="WireGuardDll" Guid="3f6b2d1e-8c47-4a9e-b5d2-61e0c7a4f9b3">
+				<File Id="wireguard.dll" Source="..\$(var.WIREGUARD_PLATFORM)\wireguard.dll" KeyPath="yes" />
+			</Component>
 			<Component Directory="WireGuardFolder" Id="WgExecutable" Guid="8345025d-310d-4387-9530-d3639aab8299">
 				<File Source="..\$(var.WIREGUARD_PLATFORM)\wg.exe" KeyPath="yes" />
 				<Environment Id="PATH" Name="PATH" System="yes" Action="set" Part="last" Permanent="no" Value="[WireGuardFolder]" />
