@@ -23,7 +23,7 @@ function Install-Msi([string]$path, [string]$what) {
 	if ($p.ExitCode -eq 3010) { Write-Host "::warning::Installing $what asked for a restart (3010): a file was in use." }
 }
 
-function Wait-Tunnel([string]$when) {
+function Wait-Tunnel([string]$when, [bool]$checkDll = $true) {
 	for ($i = 0; $i -lt 60; $i++) {
 		$s = Get-Service -Name $service -ErrorAction SilentlyContinue
 		if ($s -and $s.Status -eq 'Running') { break }
@@ -38,6 +38,7 @@ function Wait-Tunnel([string]$when) {
 	}
 	if (-not $adapter) { throw "No '$tunnel' network adapter $when" }
 	Write-Host "OK tunnel running $when; adapter: $($adapter.InterfaceDescription), $($adapter.Status)"
+	if (-not $checkDll) { return }
 	$svcPid = (Get-CimInstance Win32_Service -Filter "Name='$service'").ProcessId
 	$mods = (tasklist /m wireguard.dll /fi "PID eq $svcPid" | Out-String)
 	if ($mods -notmatch 'wireguard\.dll') { throw "The tunnel service (PID $svcPid) didn't load wireguard.dll from a file $when" }
@@ -66,7 +67,7 @@ function Start-TestTunnel {
 if ($OldMsi) {
 	Install-Msi $OldMsi 'old version'
 	Start-TestTunnel
-	Wait-Tunnel 'on the old version'
+	Wait-Tunnel 'on the old version' $false # the old version loads wireguard.dll from memory
 }
 
 Install-Msi $Msi 'new version'
