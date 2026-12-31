@@ -59,7 +59,7 @@ jobs:
           & installer\test-install.ps1 -Msi $msi
           # Update over a connected PC, from the latest release (only when this is a newer version).
           $latest = (Invoke-RestMethod "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/latest").tag_name.TrimStart('v')
-          if ([version]$n -le [version]$latest) { Write-Host "Version $n isn't newer than release $latest: no update test."; exit 0 }
+          if ([version]$n -le [version]$latest) { Write-Host "Version $n isn't newer than release ${latest}: no update test."; exit 0 }
           $p = Start-Process msiexec.exe -ArgumentList "/x `"$msi`" /qn /norestart" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Uninstall failed: $($p.ExitCode)" }
           $old = Join-Path $env:RUNNER_TEMP "old-$latest.msi"
